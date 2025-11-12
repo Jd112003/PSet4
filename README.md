@@ -518,4 +518,4 @@ docker-compose run --rm obt-builder \
 
 **Juan Diego Chicaiza Paucar**  
 Universidad San Francisco de Quito  
-Data Mining 2025-01
+Data Mining 2025-11-12
