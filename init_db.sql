@@ -1,0 +1,14 @@
+-- Initialize database schemas
+
+CREATE SCHEMA IF NOT EXISTS raw;
+CREATE SCHEMA IF NOT EXISTS analytics;
+
+-- Grant permissions
+GRANT ALL PRIVILEGES ON SCHEMA raw TO postgres;
+GRANT ALL PRIVILEGES ON SCHEMA analytics TO postgres;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA raw TO postgres;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA analytics TO postgres;
+
+-- Set default privileges for future tables
+ALTER DEFAULT PRIVILEGES IN SCHEMA raw GRANT ALL ON TABLES TO postgres;
+ALTER DEFAULT PRIVILEGES IN SCHEMA analytics GRANT ALL ON TABLES TO postgres;

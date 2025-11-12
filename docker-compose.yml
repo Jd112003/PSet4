@@ -1,0 +1,93 @@
+services:
+  postgres:
+    image: postgres:15
+    container_name: dm_postgres
+    environment:
+      POSTGRES_USER: ${PG_USER}
+      POSTGRES_PASSWORD: ${PG_PASSWORD}
+      POSTGRES_DB: ${PG_DB}
+    ports:
+      - "${PG_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    networks:
+      - dm_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  spark-notebook:
+    image: jupyter/pyspark-notebook:latest
+    container_name: dm_spark_notebook
+    ports:
+      - "8888:8888"
+      - "4040:4040"
+    environment:
+      - JUPYTER_ENABLE_LAB=yes
+      - GRANT_SUDO=yes
+      - PG_HOST=${PG_HOST}
+      - PG_PORT=${PG_PORT}
+      - PG_DB=${PG_DB}
+      - PG_USER=${PG_USER}
+      - PG_PASSWORD=${PG_PASSWORD}
+      - PG_SCHEMA_RAW=${PG_SCHEMA_RAW}
+      - PG_SCHEMA_ANALYTICS=${PG_SCHEMA_ANALYTICS}
+    volumes:
+      - ./notebooks:/home/jovyan/work
+      - ./data:/home/jovyan/data
+      - ./models:/home/jovyan/models
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dm_network
+    command: start-notebook.sh --NotebookApp.token='' --NotebookApp.password=''
+
+  obt-builder:
+    build:
+      context: .
+      dockerfile: Dockerfile.obt
+    container_name: dm_obt_builder
+    environment:
+      - PG_HOST=${PG_HOST}
+      - PG_PORT=${PG_PORT}
+      - PG_DB=${PG_DB}
+      - PG_USER=${PG_USER}
+      - PG_PASSWORD=${PG_PASSWORD}
+      - PG_SCHEMA_RAW=${PG_SCHEMA_RAW}
+      - PG_SCHEMA_ANALYTICS=${PG_SCHEMA_ANALYTICS}
+    volumes:
+      - ./obt_builder:/app
+      - ./logs:/app/logs
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - dm_network
+    profiles:
+      - manual
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: dm_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - dm_network
+    profiles:
+      - optional
+
+networks:
+  dm_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
